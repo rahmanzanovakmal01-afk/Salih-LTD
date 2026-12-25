@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Мои продажи 9.4.1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2fa;font-family:system-ui,-apple-system,Arial,sans-serif;padding-bottom:84px}
+header{background:#142238;padding:16px 18px;border-bottom:1px solid #30415d;position:sticky;top:0;z-index:4}
+header h2{margin:0;font-size:20px}
+header small{color:#94a3b8}
+main{max-width:780px;margin:auto;padding:14px}
+.page{display:none}.page.active{display:block}
+h3{font-size:18px;margin:14px 0 10px}
+.card{background:#152238;border:1px solid #2b3d58;border-radius:13px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{background:#1b2c45;border-radius:11px;padding:13px}
+.stat small{color:#aabbd0;font-size:12px}
+.stat strong{display:block;font-size:19px;margin-top:6px;word-break:break-word}
+input,select{width:100%;padding:11px 12px;margin:6px 0 12px;background:#0b1729;color:#fff;border:1px solid #3a4d68;border-radius:8px;font-size:15px;font-family:inherit}
+label{font-size:13px;color:#bdcbe0;display:block}
+button{border:0;border-radius:8px;padding:10px 13px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+button.secondary{background:#3b4c64}
+button.danger{background:#bd344b}
+button.success{background:#16845b}
+button.whatsapp{background:#128b50}
+button.small{padding:7px 10px;font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.item{padding:12px 0;border-bottom:1px solid #30415a}
+.item:last-child{border:0}
+.muted{color:#94a3b8;font-size:12px;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.total{color:#4ade80;font-size:22px;font-weight:700}
+.debt-text{color:#f87171;font-weight:700}
+.empty{text-align:center;padding:22px;color:#94a3b8}
+hr{border:0;border-top:1px solid #30415a;margin:13px 0}
+.pill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;background:#233754;color:#cbd5e1;margin-left:6px}
+.pill.warn{background:#4c1d24;color:#fca5a5}
+.pill.ok{background:#143b2c;color:#6ee7b7}
+#errBanner{display:none;background:#5c1d28;color:#fecdd3;border-bottom:1px solid #fb7185;padding:10px 14px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#142238;border-top:1px solid #30415a;display:flex;z-index:5;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:#9aabc1;padding:6px 1px;font-size:10px;border-radius:7px}
+nav button.active{background:#243c5e;color:#60a5fa}
+nav span{display:block;font-size:17px;margin-bottom:2px}
+#toast{display:none;position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:#1f334f;border:1px solid #47658d;padding:11px 16px;border-radius:10px;z-index:30;max-width:90%;text-align:center}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(3,8,16,.72);z-index:20;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:460px;background:#152238;border:1px solid #3b5375;border-radius:14px;padding:16px;max-height:90vh;overflow:auto}
+.modal h4{margin:0 0 12px;font-size:17px}
+</style>
+</head>
+<body>
+<div id="errBanner"></div>
+<header>
+  <div class="row">
+    <div>
+      <h2>📊 Мои продажи 9.4.1</h2>
+      <small id="storageMode">Хранилище: проверка...</small>
+    </div>
+    <button class="secondary small" onclick="go('reports')">Бэкап</button>
+  </div>
+</header>
+
+<main>
+  <section class="page active" id="home">
+    <h3>Главная</h3>
+    <div class="stats">
+      <div class="stat"><small>Продажи сегодня</small><strong id="today">0 сом</strong></div>
+      <div class="stat"><small>Оплачено сегодня</small><strong id="todayPaid">0 сом</strong></div>
+      <div class="stat"><small>Общий долг</small><strong id="debtHome" class="debt-text">0 сом</strong></div>
+      <div class="stat"><small>Клиенты</small><strong id="clientsCount">0</strong></div>
+    </div>
+    <h3>Быстрые действия</h3>
+    <div class="card">
+      <button style="width:100%;margin-bottom:8px" onclick="go('sale')">＋ Новая продажа</button>
+      <div class="stats">
+        <button class="secondary" onclick="go('clients')">👥 Клиенты</button>
+        <button class="secondary" onclick="go('products')">📦 Товары</button>
+      </div>
+    </div>
+    <h3>Последние продажи</h3>
+    <div class="card" id="recent"></div>
+  </section>
+
+  <section class="page" id="products">
+    <h3>📦 Товары</h3>
+    <div class="card">
+      <label for="pName">Название товара</label>
+      <input id="pName" placeholder="Название">
+      <label for="pPrice">Цена за кг / штуку</label>
+      <input id="pPrice" type="number" min="0.01" step="0.01" placeholder="0.00">
+      <button onclick="addProduct()">＋ Добавить товар</button>
+    </div>
+    <input id="searchProduct" placeholder="Поиск товара..." oninput="renderProducts()">
+    <div class="card" id="productsList"></div>
+  </section>
+
+  <section class="page" id="clients">
+    <h3>👥 Клиенты</h3>
+    <div class="card">
+      <label for="cName">Название магазина</label>
+      <input id="cName" placeholder="Название">
+      <label for="cPhone">Телефон WhatsApp</label>
+      <input id="cPhone" placeholder="+996..." type="tel">
+      <label for="cInn">ИНН</label>
+      <input id="cInn" placeholder="ИНН клиента">
+      <button onclick="addClient()">＋ Добавить клиента</button>
+    </div>
+    <input id="searchClient" placeholder="Поиск по имени, телефону или ИНН..." oninput="renderClients()">
+    <div class="card" id="clientsList"></div>
+  </section>
+
+  <section class="page" id="sale">
+    <h3>🛒 Новая продажа</h3>
+    <div class="card">
+      <label for="saleClient">Клиент</label>
+      <select id="saleClient"></select>
+      <hr>
+      <label for="saleProduct">Товар</label>
+      <select id="saleProduct"></select>
+      <label for="saleQty">Количество</label>
+      <input id="saleQty" type="number" min="0.01" step="0.01" value="1">
+      <button onclick="addCart()">＋ Добавить в корзину</button>
+    </div>
+    <h3>🧾 Корзина</h3>
+    <div class="card" id="cartList"></div>
+    <div class="card">
+      <div class="row"><b>ИТОГО</b><strong class="total" id="cartTotal">0 сом</strong></div>
+      <hr>
+      <label for="salePaid">Получено денег</label>
+      <input id="salePaid" type="number" min="0" step="0.01" value="0" oninput="updateSalePreview()">
+      <div class="row muted" style="margin-bottom:10px">
+        <span id="saleDebtPreview">Долг: 0 сом</span>
+        <button type="button" class="secondary small" onclick="fillFullPayment()">Оплачено полностью</button>
+      </div>
+      <label for="saleMethod">Способ оплаты</label>
+      <select id="saleMethod">
+        <option>Наличные</option>
+        <option>Перевод</option>
+        <option>Смешанная оплата</option>
+      </select>
+      <label for="saleNote">Примечание</label>
+      <input id="saleNote" placeholder="Примечание">
+      <button class="success" style="width:100%" onclick="saveSale()">✓ Сохранить продажу</button>
+    </div>
+  </section>
+
+  <section class="page" id="history">
+    <h3>📋 История продаж</h3>
+    <input id="searchHistory" placeholder="Поиск по клиенту, ИНН, примечанию..." oninput="renderHistory()">
+    <div class="wrap" style="margin-bottom:10px">
+      <select id="filterHistory" style="margin:0;flex:1" onchange="renderHistory()">
+        <option value="all">Все продажи</option>
+        <option value="debt">Только с долгом</option>
+        <option value="today">Только сегодня</option>
+      </select>
+    </div>
+    <div class="card" id="historyList"></div>
+  </section>
+
+  <section class="page" id="debts">
+    <h3>💰 Долги</h3>
+    <div class="card row"><b>Общий долг:</b><strong class="total debt-text" id="debtTotal">0 сом</strong></div>
+    <div class="card" id="debtsList"></div>
+  </section>
+
+  <section class="page" id="reports">
+    <h3>📈 Отчёты</h3>
+    <div class="stats">
+      <div class="stat"><small>Продаж</small><strong id="rCount">0</strong></div>
+      <div class="stat"><small>Выручка</small><strong id="rTotal">0 сом</strong></div>
+      <div class="stat"><small>Оплачено</small><strong id="rPaid">0 сом</strong></div>
+      <div class="stat"><small>Долги</small><strong id="rDebt" class="debt-text">0 сом</strong></div>
+    </div>
+    <div class="card">
+      <h3>Резервная копия</h3>
+      <div class="wrap">
+        <button onclick="backup()">⬇ Скачать JSON</button>
+        <button class="secondary" onclick="exportCsv()">📄 Экспорт CSV</button>
+      </div>
+      <hr>
+      <label for="restoreFile">Восстановить копию</label>
+      <input type="file" id="restoreFile" accept=".json,application/json">
+      <button class="secondary" onclick="restore()">Восстановить</button>
+      <hr>
+      <button class="danger small" onclick="resetStorage()">Сбросить хранилище</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="go('home',this)"><span>🏠</span>Главная</button>
+  <button onclick="go('products',this)"><span>📦</span>Товары</button>
+  <button onclick="go('clients',this)"><span>👥</span>Клиенты</button>
+  <button onclick="go('sale',this)"><span>🛒</span>Продажа</button>
+  <button onclick="go('history',this)"><span>📋</span>История</button>
+  <button onclick="go('debts',this)"><span>💰</span>Долги</button>
+  <button onclick="go('reports',this)"><span>📈</span>Отчёты</button>
+</nav>
+
+<div id="toast"></div>
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+"use strict";
+
+const KEY = "sales94";
+const LEGACY_KEYS = ["sales92", "sales93"];
+const memStore = new Map();
+let useMemoryFallback = false;
+let db = { products: [], clients: [], sales: [] };
+let cart = [];
+
+function showError(text) {
+  const b = document.getElementById("errBanner");
+  b.style.display = "block";
+  b.textContent = "Ошибка: " + text;
+}
+
+window.addEventListener("error", e => showError(`${e.message} (строка ${e.lineno || "?"})`));
+window.addEventListener("unhandledrejection", e => showError(String(e.reason || "Promise error")));
+
+function storageGet(k) {
+  try { return localStorage.getItem(k); } catch (_) {
+    useMemoryFallback = true;
+    return memStore.get(k) || null;
+  }
+}
+
+function storageSet(k, v) {
+  try { localStorage.setItem(k, v); } catch (_) {
+    useMemoryFallback = true;
+    memStore.set(k, v);
+  }
+}
+
+function storageRemove(k) {
+  try { localStorage.removeItem(k); } catch (_) {}
+  memStore.delete(k);
+}
+
+function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function num(v) { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : 0; }
+function val(id) { const el = document.getElementById(id); return el ? el.value : ""; }
+function set(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function money(n) { return round2(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " сом"; }
+
+function msg(t) {
+  const e = document.getElementById("toast");
+  e.textContent = t; e.style.display = "block";
+  clearTimeout(msg._t);
+  msg._t = setTimeout(() => { e.style.display = "none"; }, 2300);
+}
+
+function normalizeDb(raw) {
+  const products = Array.isArray(raw?.products) ? raw.products.map((p, i) => ({
+    id: Number(p?.id) || (Date.now() + i),
+    name: String(p?.name || "").trim(),
+    price: round2(num(p?.price))
+  })).filter(p => p.name && p.price > 0) : [];
+
+  const clients = Array.isArray(raw?.clients) ? raw.clients.map((c, i) => ({
+    id: Number(c?.id) || (Date.now() + i),
+    name: String(c?.name || "").trim(),
+    phone: String(c?.phone || "").trim(),
+    inn: String(c?.inn || "").trim()
+  })).filter(c => c.name) : [];
+
+  const sales = Array.isArray(raw?.sales) ? raw.sales.map((s, i) => {
+    const items = Array.isArray(s?.items) ? s.items.map(x => ({
+      productId: x?.productId ?? null,
+      name: String(x?.name || "Товар"),
+      price: round2(num(x?.price)),
+      qty: round2(num(x?.qty))
+    })).filter(x => x.qty > 0) : [];
+    const total = round2(s?.total ?? items.reduce((a, x) => a + x.price * x.qty, 0));
+    const paid = Math.min(total, Math.max(0, round2(num(s?.paid))));
+    const debt = round2(Math.max(0, total - paid));
+    return {
+      id: Number(s?.id) || (Date.now() + i),
+      clientId: s?.clientId ?? null,
+      clientName: String(s?.clientName || "Клиент"),
+      phone: String(s?.phone || ""),
+      inn: String(s?.inn || ""),
+      items, total, paid, debt,
+      method: String(s?.method || "Наличные"),
+      note: String(s?.note || ""),
+      date: s?.date || new Date().toISOString()
+    };
+  }) : [];
+
+  return { products, clients, sales };
+}
+
+function load() {
+  let raw = storageGet(KEY);
+  let migrated = false;
+  if (!raw) {
+    for (const k of LEGACY_KEYS) {
+      const old = storageGet(k);
+      if (old) { raw = old; migrated = true; break; }
+    }
+  }
+  if (raw) {
+    try {
+      db = normalizeDb(JSON.parse(raw));
+      if (migrated) save();
+    } catch (e) {
+      showError("Повреждён JSON в хранилище. Нажмите «Сбросить хранилище» в отчётах.");
+    }
+  }
+  document.getElementById("storageMode").textContent = useMemoryFallback
+    ? "Хранилище: временное (localStorage заблокирован)"
+    : "Хранилище: localStorage активно";
+}
+
+function save() {
+  storageSet(KEY, JSON.stringify(db));
+  document.getElementById("storageMode").textContent = useMemoryFallback
+    ? "Хранилище: временное (localStorage заблокирован)"
+    : "Хранилище: localStorage активно";
+}
+
+function openModal(html) { document.getElementById("modalBox").innerHTML = html; document.getElementById("modalBackdrop").classList.add("open"); }
+function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+function go(id, btn) {
+  document.querySelectorAll(".page").forEach(x => x.classList.remove("active"));
+  const page = document.getElementById(id);
+  if (page) page.classList.add("active");
+  const navButtons = document.querySelectorAll("nav button");
+  navButtons.forEach(x => x.classList.remove("active"));
+  const ids = ["home", "products", "clients", "sale", "history", "debts", "reports"];
+  const targetBtn = btn || navButtons[ids.indexOf(id)];
+  if (targetBtn) targetBtn.classList.add("active");
+  refresh();
+}
+
+function addProduct() {
+  const name = val("pName").trim();
+  const price = round2(num(val("pPrice")));
+  if (!name || price <= 0) { msg("Введите название и цену"); return; }
+  db.products.push({ id: Date.now(), name, price });
+  set("pName", ""); set("pPrice", "");
+  save(); refresh(); msg("Товар добавлен");
+}
+
+function editProduct(id) {
+  const p = db.products.find(x => x.id === id);
+  if (!p) return;
+  openModal(`<h4>Изменить товар</h4><label>Название</label><input id="mPName" value="${esc(p.name)}"><label>Цена</label><input id="mPPrice" type="number" min="0.01" step="0.01" value="${p.price}"><div class="actions"><button class="success" onclick="saveProductEdit(${id})">Сохранить</button><button class="secondary" onclick="closeModal()">Отмена</button></div>`);
+}
+
+function saveProductEdit(id) {
+  const p = db.products.find(x => x.id === id);
+  if (!p) return;
+  const name = val("mPName").trim();
+  const price = round2(num(val("mPPrice")));
+  if (!name || price <= 0) { msg("Проверьте название и цену"); return; }
+  p.name = name; p.price = price;
+  closeModal(); save(); refresh(); msg("Товар изменён");
+}
+
+function deleteProduct(id) {
+  if (!confirm("Удалить товар?")) return;
+  db.products = db.products.filter(x => x.id !== id);
+  save(); refresh(); msg("Товар удалён");
+}
+
+function renderProducts() {
+  const q = val("searchProduct").trim().toLowerCase();
+  const list = db.products.filter(p => !q || p.name.toLowerCase().includes(q));
+  const el = document.getElementById("productsList");
+  el.innerHTML = list.length ? list.map(p => `<div class="item"><div class="row"><div><b>${esc(p.name)}</b><div class="muted">${money(p.price)}</div></div><div class="actions"><button class="secondary small" onclick="editProduct(${p.id})">Изменить</button><button class="danger small" onclick="deleteProduct(${p.id})">Удалить</button></div></div></div>`).join("") : '<div class="empty">Товаров нет</div>';
+}
+
+function addClient() {
+  const name = val("cName").trim();
+  if (!name) { msg("Введите название клиента"); return; }
+  db.clients.push({ id: Date.now(), name, phone: val("cPhone").trim(), inn: val("cInn").trim() });
+  set("cName", ""); set("cPhone", ""); set("cInn", "");
+  save(); refresh(); msg("Клиент добавлен");
+}
+
+function editClient(id) {
+  const c = db.clients.find(x => x.id === id);
+  if (!c) return;
+  openModal(`<h4>Изменить клиента</h4><label>Название магазина</label><input id="mCName" value="${esc(c.name)}"><label>Телефон WhatsApp</label><input id="mCPhone" type="tel" value="${esc(c.phone)}"><label>ИНН</label><input id="mCInn" value="${esc(c.inn)}"><div class="actions"><button class="success" onclick="saveClientEdit(${id})">Сохранить</button><button class="secondary" onclick="closeModal()">Отмена</button></div>`);
+}
+
+function saveClientEdit(id) {
+  const c = db.clients.find(x => x.id === id);
+  if (!c) return;
+  const name = val("mCName").trim();
+  if (!name) { msg("Введите название"); return; }
+  c.name = name; c.phone = val("mCPhone").trim(); c.inn = val("mCInn").trim();
+  closeModal(); save(); refresh(); msg("Клиент изменён");
+}
+
+function deleteClient(id) {
+  if (!confirm("Удалить клиента?")) return;
+  db.clients = db.clients.filter(x => x.id !== id);
+  save(); refresh(); msg("Клиент удалён");
+}
+
+function renderClients() {
+  const q = val("searchClient").trim().toLowerCase();
+  const list = db.clients.filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || c.inn.toLowerCase().includes(q));
+  const el = document.getElementById("clientsList");
+  el.innerHTML = list.length ? list.map(c => {
+    const debt = round2(db.sales.filter(s => (s.clientId && s.clientId === c.id) || s.clientName === c.name).reduce((a, s) => a + s.debt, 0));
+    return `<div class="item"><div class="row"><b>${esc(c.name)}</b>${debt > 0 ? `<span class="pill warn">Долг: ${money(debt)}</span>` : `<span class="pill ok">Без долга</span>`}</div><div class="muted">Телефон: ${esc(c.phone || "Не указан")}</div><div class="muted">ИНН: ${esc(c.inn || "Не указан")}</div><div class="actions"><button class="secondary small" onclick="editClient(${c.id})">Изменить</button><button class="danger small" onclick="deleteClient(${c.id})">Удалить</button></div></div>`;
+  }).join("") : '<div class="empty">Клиентов нет</div>';
+}
+
+function prepareSale() {
+  const c = document.getElementById("saleClient"), p = document.getElementById("saleProduct");
+  const oldC = c.value, oldP = p.value;
+  c.innerHTML = '<option value="">Выберите клиента</option>' + db.clients.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("");
+  p.innerHTML = '<option value="">Выберите товар</option>' + db.products.map(x => `<option value="${x.id}">${esc(x.name)} — ${money(x.price)}</option>`).join("");
+  if (db.clients.some(x => String(x.id) === oldC)) c.value = oldC;
+  if (db.products.some(x => String(x.id) === oldP)) p.value = oldP;
+}
+
+function addCart() {
+  const id = num(val("saleProduct")), qty = round2(num(val("saleQty")));
+  const p = db.products.find(x => x.id === id);
+  if (!p) { msg("Выберите товар"); return; }
+  if (qty <= 0) { msg("Введите количество"); return; }
+  const existing = cart.find(x => x.productId === id);
+  if (existing) existing.qty = round2(existing.qty + qty);
+  else cart.push({ productId: p.id, name: p.name, price: p.price, qty });
+  set("saleQty", "1"); renderCart(); msg("Товар добавлен");
+}
+
+function stepQty(i, delta) {
+  if (!cart[i]) return;
+  const next = round2(cart[i].qty + delta);
+  if (next <= 0) removeCart(i); else { cart[i].qty = next; renderCart(); }
+}
+
+function removeCart(i) { cart.splice(i, 1); renderCart(); }
+function sumCart() { return round2(cart.reduce((s, x) => s + x.qty * x.price, 0)); }
+function fillFullPayment() { set("salePaid", String(sumCart())); updateSalePreview(); }
+
+function updateSalePreview() {
+  const total = sumCart(), paid = Math.max(0, round2(num(val("salePaid"))));
+  const debt = round2(Math.max(0, total - paid));
+  document.getElementById("saleDebtPreview").textContent = paid > total ? "Переплата: " + money(paid - total) : "Долг: " + money(debt);
+}
+
+function renderCart() {
+  const el = document.getElementById("cartList");
+  el.innerHTML = cart.length ? cart.map((x, i) => `<div class="item"><div class="row"><div><b>${esc(x.name)}</b><div class="muted">${x.qty} × ${money(x.price)}</div><div class="actions"><button class="secondary small" onclick="stepQty(${i},-1)">−</button><button class="secondary small" onclick="stepQty(${i},1)">＋</button></div></div><div style="text-align:right"><b>${money(x.qty * x.price)}</b><br><button class="danger small" style="margin-top:8px" onclick="removeCart(${i})">Удалить</button></div></div></div>`).join("") : '<div class="empty">Корзина пустая</div>';
+  document.getElementById("cartTotal").textContent = money(sumCart());
+  updateSalePreview();
+}
+
+function saveSale() {
+  const client = db.clients.find(x => x.id === num(val("saleClient")));
+  const total = sumCart(), paid = round2(num(val("salePaid")));
+  if (!client) { msg("Выберите клиента"); return; }
+  if (!cart.length) { msg("Добавьте товары"); return; }
+  if (paid < 0 || paid > total) { msg("Неправильная сумма оплаты"); return; }
+  db.sales.unshift({
+    id: Date.now(), clientId: client.id, clientName: client.name, phone: client.phone, inn: client.inn,
+    items: cart.map(x => ({ ...x })), total, paid, debt: round2(total - paid),
+    method: val("saleMethod"), note: val("saleNote").trim(), date: new Date().toISOString()
+  });
+  cart = []; set("salePaid", "0"); set("saleNote", "");
+  save(); refresh(); renderCart(); msg("Продажа сохранена"); go("history");
+}
+
+function receipt(s) {
+  let t = "🧾 ЧЕК — МОИ ПРОДАЖИ 9.4.1\n----------------------\nМагазин: " + s.clientName + "\nИНН: " + (s.inn || "Не указан") + "\nТелефон: " + (s.phone || "Не указан") + "\nДата: " + new Date(s.date).toLocaleString("ru-RU") + "\n----------------------\nТОВАРЫ:\n";
+  s.items.forEach((x, i) => { t += `${i + 1}. ${x.name}\n   ${x.qty} × ${money(x.price)} = ${money(x.qty * x.price)}\n`; });
+  t += `----------------------\nИТОГО: ${money(s.total)}\nОплачено: ${money(s.paid)}\nДолг: ${money(s.debt)}\nСпособ оплаты: ${s.method}\n` + (s.note ? `Примечание: ${s.note}\n` : "") + "----------------------\nСпасибо за покупку!";
+  return t;
+}
+
+function whatsapp(id) {
+  const s = db.sales.find(x => x.id === id); if (!s) return;
+  const phone = String(s.phone || "").replace(/\D/g, "");
+  if (phone.length < 9) { msg("Нет правильного номера WhatsApp"); return; }
+  window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(receipt(s)), "_blank", "noopener");
+}
+
+function printReceipt(id) {
+  const s = db.sales.find(x => x.id === id); if (!s) return;
+  const w = window.open("", "_blank");
+  if (!w) { msg("Разрешите открытие окон"); return; }
+  const pre = w.document.createElement("pre"); pre.textContent = receipt(s);
+  w.document.body.appendChild(pre);
+  w.document.body.style.cssText = "font-family:Arial,sans-serif;padding:20px;white-space:pre-wrap";
+  const b = w.document.createElement("button"); b.textContent = "Печать"; b.onclick = () => w.print();
+  w.document.body.appendChild(b);
+}
+
+function isToday(iso) { return new Date(iso).toDateString() === new Date().toDateString(); }
+
+function renderHistory() {
+  const q = val("searchHistory").trim().toLowerCase(), filter = val("filterHistory") || "all";
+  const list = db.sales.filter(s => (filter !== "debt" || s.debt > 0) && (filter !== "today" || isToday(s.date)) && (!q || s.clientName.toLowerCase().includes(q) || s.inn.toLowerCase().includes(q) || s.note.toLowerCase().includes(q)));
+  const el = document.getElementById("historyList");
+  el.innerHTML = list.length ? list.map(s => `<div class="item"><div class="row"><b>${esc(s.clientName)}</b><b>${money(s.total)}</b></div><div class="muted">${new Date(s.date).toLocaleString("ru-RU")} · ${esc(s.method)}</div><div class="muted">ИНН: ${esc(s.inn || "Не указан")}${s.note ? " · " + esc(s.note) : ""}</div><div class="muted">${s.items.map(x => esc(x.name) + " × " + x.qty).join(", ")}</div><div class="muted">Оплачено: ${money(s.paid)} · <span class="${s.debt > 0 ? "debt-text" : ""}">Долг: ${money(s.debt)}</span></div><div class="actions"><button class="whatsapp small" onclick="whatsapp(${s.id})">WhatsApp</button><button class="secondary small" onclick="printReceipt(${s.id})">Чек</button>${s.debt > 0 ? `<button class="success small" onclick="openPayDebt(${s.id})">Оплата долга</button>` : ""}<button class="danger small" onclick="deleteSale(${s.id})">Удалить</button></div></div>`).join("") : '<div class="empty">Продаж нет</div>';
+}
+
+function deleteSale(id) { if (!confirm("Удалить эту продажу?")) return; db.sales = db.sales.filter(x => x.id !== id); save(); refresh(); msg("Продажа удалена"); }
+
+function openPayDebt(id) {
+  const s = db.sales.find(x => x.id === id); if (!s || s.debt <= 0) return;
+  openModal(`<h4>Принять оплату долга</h4><div class="muted" style="margin-bottom:10px">${esc(s.clientName)} · Остаток: <b>${money(s.debt)}</b></div><label>Сумма оплаты</label><input id="mDebtAmount" type="number" min="0.01" max="${s.debt}" step="0.01" value="${s.debt}"><div class="actions"><button class="success" onclick="confirmPayDebt(${id})">Записать оплату</button><button class="secondary" onclick="closeModal()">Отмена</button></div>`);
+}
+
+function confirmPayDebt(id) {
+  const s = db.sales.find(x => x.id === id); if (!s || s.debt <= 0) return;
+  const amount = round2(num(val("mDebtAmount")));
+  if (amount <= 0 || amount > s.debt) { msg("Неправильная сумма"); return; }
+  s.paid = round2(s.paid + amount); s.debt = round2(Math.max(0, s.total - s.paid));
+  closeModal(); save(); refresh(); msg("Оплата записана");
+}
+
+function renderDebts() {
+  const list = db.sales.filter(x => x.debt > 0), el = document.getElementById("debtsList");
+  if (!list.length) { el.innerHTML = '<div class="empty">Долгов нет 🎉</div>'; return; }
+  const grouped = new Map();
+  for (const s of list) {
+    if (!grouped.has(s.clientName)) grouped.set(s.clientName, { name: s.clientName, inn: s.inn, totalDebt: 0, sales: [] });
+    const g = grouped.get(s.clientName); g.totalDebt = round2(g.totalDebt + s.debt); g.sales.push(s);
+  }
+  el.innerHTML = [...grouped.values()].map(g => `<div class="item"><div class="row"><div><b>${esc(g.name)}</b><div class="muted">ИНН: ${esc(g.inn || "Не указан")} · Чеков: ${g.sales.length}</div></div><div class="debt-text" style="font-size:18px">${money(g.totalDebt)}</div></div><div class="actions">${g.sales.map(s => `<button class="success small" onclick="openPayDebt(${s.id})">Чек ${new Date(s.date).toLocaleDateString("ru-RU")} (${money(s.debt)})</button>`).join("")}</div></div>`).join("");
+}
+
+function renderStats() {
+  const salesToday = db.sales.filter(x => isToday(x.date));
+  const total = round2(db.sales.reduce((a, x) => a + x.total, 0));
+  const paid = round2(db.sales.reduce((a, x) => a + x.paid, 0));
+  const debt = round2(db.sales.reduce((a, x) => a + x.debt, 0));
+  document.getElementById("today").textContent = money(salesToday.reduce((a, x) => a + x.total, 0));
+  document.getElementById("todayPaid").textContent = money(salesToday.reduce((a, x) => a + x.paid, 0));
+  document.getElementById("debtHome").textContent = money(debt);
+  document.getElementById("clientsCount").textContent = String(db.clients.length);
+  document.getElementById("debtTotal").textContent = money(debt);
+  document.getElementById("rCount").textContent = String(db.sales.length);
+  document.getElementById("rTotal").textContent = money(total);
+  document.getElementById("rPaid").textContent = money(paid);
+  document.getElementById("rDebt").textContent = money(debt);
+  document.getElementById("recent").innerHTML = db.sales.length ? db.sales.slice(0, 5).map(s => `<div class="item"><div class="row"><b>${esc(s.clientName)}</b><b>${money(s.total)}</b></div><div class="muted">${new Date(s.date).toLocaleString("ru-RU")}</div></div>`).join("") : '<div class="empty">Продаж нет</div>';
+}
+
+function refresh() { renderProducts(); renderClients(); prepareSale(); renderCart(); renderHistory(); renderDebts(); renderStats(); }
+
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function backup() { downloadFile(JSON.stringify(db, null, 2), "MoiProdazhi-941.json", "application/json"); msg("Копия скачана"); }
+
+function exportCsv() {
+  const header = ["Дата", "Клиент", "ИНН", "Телефон", "Товары", "Итого", "Оплачено", "Долг", "Способ", "Примечание"];
+  const rows = db.sales.map(s => [new Date(s.date).toLocaleString("ru-RU"), s.clientName, s.inn, s.phone, s.items.map(x => `${x.name} (${x.qty}×${x.price})`).join("; "), s.total, s.paid, s.debt, s.method, s.note]);
+  downloadFile("\uFEFF" + [header, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n"), "MoiProdazhi-941.csv", "text/csv;charset=utf-8");
+  msg("CSV выгружен");
+}
+
+function restore() {
+  const f = document.getElementById("restoreFile").files[0]; if (!f) { msg("Выберите файл"); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.products) || !Array.isArray(d.clients) || !Array.isArray(d.sales)) throw new Error("Неверный формат файла");
+      if (!confirm("Заменить текущие данные?")) return;
+      db = normalizeDb(d); save(); refresh(); msg("Данные восстановлены");
+    } catch (e) { showError(e.message); }
+  };
+  r.readAsText(f);
+}
+
+function resetStorage() {
+  if (!confirm("Сбросить локальное хранилище и очистить данные?")) return;
+  [KEY, ...LEGACY_KEYS].forEach(storageRemove);
+  db = { products: [], clients: [], sales: [] }; cart = [];
+  document.getElementById("errBanner").style.display = "none";
+  refresh(); msg("Хранилище сброшено");
+}
+
+load();
+refresh();
+</script>
+</body>
+</html>
